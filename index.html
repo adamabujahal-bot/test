@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>محفظتي - سجل المصروفات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F3D3E;
+    --ink-2:#134548;
+    --paper:#F6F4EF;
+    --card:#FFFFFF;
+    --sand:#E8A93C;
+    --sand-ink:#5C3D0A;
+    --line:#E4E0D6;
+    --muted:#7C8683;
+    --income:#1E7145;
+    --income-bg:#E4F2E9;
+    --expense:#C0392B;
+    --expense-bg:#FBE7E4;
+    --w-bp:#2E75B6;
+    --w-jwl:#C0392B;
+    --w-bop:#1E7145;
+    --w-mal:#8E44AD;
+    --radius:18px;
+    --shadow: 0 10px 24px -14px rgba(15,61,62,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    font-family:'Tajawal', sans-serif;
+    color:var(--ink);
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior-y:none;
+  }
+  h1,h2,h3,.display{font-family:'Cairo',sans-serif;}
+  #app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    padding-bottom:86px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    background:linear-gradient(160deg, var(--ink) 0%, var(--ink-2) 65%, #0B2F30 100%);
+    color:#fff;
+    padding:22px 20px 26px;
+    border-radius:0 0 28px 28px;
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  .topbar::after{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      radial-gradient(120px 120px at 88% -10%, rgba(232,169,60,0.28), transparent 70%),
+      radial-gradient(160px 160px at -10% 110%, rgba(255,255,255,0.06), transparent 70%);
+    pointer-events:none;
+  }
+  .topbar .eyebrow{font-size:12.5px; opacity:.75; letter-spacing:.3px;}
+  .topbar .month{font-weight:700; font-size:13.5px; opacity:.9;}
+  .balance-row{display:flex; align-items:baseline; gap:6px; margin-top:6px; position:relative;}
+  .balance-row .num{font-family:'Cairo',sans-serif; font-weight:800; font-size:38px; letter-spacing:.3px;}
+  .balance-row .cur{font-size:16px; opacity:.85; font-weight:600;}
+  .sub-metrics{display:flex; gap:10px; margin-top:14px; position:relative;}
+  .pill{
+    flex:1; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.14);
+    border-radius:14px; padding:9px 10px; text-align:center;
+  }
+  .pill .lbl{font-size:11px; opacity:.75; margin-bottom:2px;}
+  .pill .val{font-family:'Cairo',sans-serif; font-weight:700; font-size:15px;}
+  .pill.inc .val{color:#8FE0AE;}
+  .pill.exp .val{color:#F3A79C;}
+
+  /* ---------- Wallet cards ---------- */
+  .section-title{
+    display:flex; align-items:center; justify-content:space-between;
+    margin:20px 18px 10px;
+  }
+  .section-title h2{font-size:15.5px; margin:0; font-weight:700;}
+  .section-title .link{font-size:12.5px; color:var(--muted); font-weight:700; cursor:pointer;}
+  .wallets-scroll{
+    display:flex; gap:12px; overflow-x:auto; padding:2px 18px 6px;
+    scroll-snap-type:x proximity;
+  }
+  .wallets-scroll::-webkit-scrollbar{display:none;}
+  .wcard{
+    scroll-snap-align:start;
+    min-width:150px;
+    background:var(--card);
+    border-radius:16px;
+    padding:14px 14px 12px;
+    box-shadow:0 6px 18px -12px rgba(15,61,62,0.25);
+    border:1px solid var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  .wcard::before{
+    content:""; position:absolute; top:0; right:0; width:5px; height:100%;
+    background:var(--wcolor);
+  }
+  .wcard .wname{font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:8px;}
+  .wcard .wbal{font-family:'Cairo',sans-serif; font-weight:800; font-size:18px; color:var(--ink);}
+  .wcard .wbal.neg{color:var(--expense);}
+  .wcard .wtag{
+    display:inline-block; margin-top:8px; font-size:10.5px; font-weight:700;
+    padding:3px 8px; border-radius:20px; background:color-mix(in srgb, var(--wcolor) 14%, white);
+    color:var(--wcolor);
+  }
+
+  /* ---------- Lists ---------- */
+  .tx-list{padding:0 18px; display:flex; flex-direction:column; gap:10px;}
+  .day-label{font-size:12px; color:var(--muted); font-weight:700; margin:14px 2px 2px;}
+  .tx-item{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:12px 14px; display:flex; align-items:center; gap:12px;
+  }
+  .tx-dot{width:9px; height:9px; border-radius:50%; background:var(--wcolor); flex:none;}
+  .tx-mid{flex:1; min-width:0;}
+  .tx-desc{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tx-meta{font-size:11.5px; color:var(--muted); margin-top:2px; display:flex; gap:6px; flex-wrap:wrap;}
+  .tx-meta span.tag{
+    background:var(--paper); padding:1px 7px; border-radius:20px; font-weight:700;
+  }
+  .tx-amt{font-family:'Cairo',sans-serif; font-weight:800; font-size:15px; flex:none;}
+  .tx-amt.inc{color:var(--income);}
+  .tx-amt.exp{color:var(--expense);}
+  .tx-del{
+    background:none; border:none; color:#C9BFB0; font-size:16px; padding:4px; cursor:pointer; flex:none;
+  }
+  .empty{
+    text-align:center; color:var(--muted); font-size:13.5px; padding:40px 20px; line-height:1.9;
+  }
+  .empty .big{font-size:34px; display:block; margin-bottom:6px;}
+
+  /* ---------- Summary table (settings tab) ---------- */
+  .card-block{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    margin:0 18px 16px; padding:16px; box-shadow:0 6px 18px -14px rgba(15,61,62,0.2);
+  }
+  .card-block h3{font-size:14.5px; margin:0 0 12px; font-weight:700;}
+  .row-line{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 0; border-bottom:1px dashed var(--line);
+  }
+  .row-line:last-child{border-bottom:none;}
+  .row-line .rname{display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700;}
+  .row-line .rdot{width:9px; height:9px; border-radius:50%;}
+  .row-line .rvals{text-align:left; font-size:12.5px; color:var(--muted);}
+  .row-line .rvals b{color:var(--ink); font-family:'Cairo',sans-serif; font-size:13.5px;}
+  .open-bal-input{
+    width:92px; text-align:center; border:1px solid var(--line); border-radius:10px;
+    padding:6px 4px; font-family:'Tajawal',sans-serif; font-size:13px; background:var(--paper);
+    color:var(--ink); font-weight:700;
+  }
+  .open-bal-input:focus{outline:2px solid var(--sand); border-color:var(--sand);}
+
+  /* ---------- Bottom nav ---------- */
+  .bottomnav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:480px; background:#fff; border-top:1px solid var(--line);
+    display:flex; padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 20px -16px rgba(0,0,0,0.25);
+    z-index:40;
+  }
+  .navbtn{
+    flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center;
+    gap:3px; padding:6px 0; color:var(--muted); font-family:'Tajawal',sans-serif; font-size:11px; font-weight:700;
+    cursor:pointer;
+  }
+  .navbtn .ic{font-size:19px;}
+  .navbtn.active{color:var(--ink);}
+  .navbtn.active .ic{color:var(--sand-ink);}
+
+  .fab{
+    position:fixed; bottom:78px; left:50%; transform:translateX(calc(-50% + 190px));
+    width:56px; height:56px; border-radius:50%; background:var(--sand); color:#3B2606;
+    border:none; font-size:26px; box-shadow:0 10px 22px -8px rgba(232,169,60,0.7);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:45;
+  }
+  @media (max-width:480px){
+    .fab{ left:auto; right:calc(50% - 240px + 18px); transform:none; }
+  }
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(15,45,46,0.45); z-index:80;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .overlay.show{display:flex;}
+  .sheet{
+    width:100%; max-width:480px; background:var(--paper); border-radius:24px 24px 0 0;
+    padding:18px 18px calc(18px + env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;
+    animation:slideup .22s ease-out;
+  }
+  @keyframes slideup{from{transform:translateY(24px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+  .sheet-handle{width:40px; height:4px; background:var(--line); border-radius:4px; margin:0 auto 14px;}
+  .sheet h2{font-size:17px; margin:0 0 14px;}
+  .field{margin-bottom:13px;}
+  .field label{display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:6px;}
+  .field select, .field input, .field textarea{
+    width:100%; border:1px solid var(--line); background:#fff; border-radius:12px;
+    padding:11px 12px; font-family:'Tajawal',sans-serif; font-size:14.5px; color:var(--ink);
+  }
+  .field select:focus, .field input:focus, .field textarea:focus{outline:2px solid var(--sand); border-color:var(--sand);}
+  .type-toggle{display:flex; gap:8px;}
+  .type-toggle button{
+    flex:1; padding:11px 0; border-radius:12px; border:1.5px solid var(--line); background:#fff;
+    font-family:'Tajawal',sans-serif; font-weight:700; font-size:13.5px; color:var(--muted); cursor:pointer;
+  }
+  .type-toggle button.sel-inc{border-color:var(--income); color:var(--income); background:var(--income-bg);}
+  .type-toggle button.sel-exp{border-color:var(--expense); color:var(--expense); background:var(--expense-bg);}
+  .save-btn{
+    width:100%; padding:14px 0; border:none; border-radius:14px; background:var(--ink);
+    color:#fff; font-family:'Cairo',sans-serif; font-weight:700; font-size:15px; margin-top:6px; cursor:pointer;
+  }
+  .cancel-link{
+    display:block; text-align:center; margin-top:12px; color:var(--muted); font-size:13px;
+    font-weight:700; background:none; border:none; width:100%; padding:6px; cursor:pointer;
+  }
+  .hint{font-size:11.5px; color:var(--muted); margin-top:-6px; margin-bottom:14px; line-height:1.6;}
+  .toast{
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#fff; padding:10px 18px; border-radius:30px; font-size:13px;
+    font-weight:700; z-index:100; opacity:0; transition:opacity .25s, transform .25s; pointer-events:none;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+  .loading{
+    display:flex; align-items:center; justify-content:center; height:100vh; color:var(--muted);
+    font-size:14px; font-weight:700;
+  }
+  .view{display:none;}
+  .view.active{display:block;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="loading" class="loading">جارِ تحميل بياناتك…</div>
+
+  <div id="mainWrap" style="display:none;">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="eyebrow">إجمالي رصيدك الآن</div>
+      <div class="balance-row">
+        <span class="num" id="totalBalance">0</span>
+        <span class="cur">₪</span>
+      </div>
+      <div class="month" id="monthLabel"></div>
+      <div class="sub-metrics">
+        <div class="pill inc"><div class="lbl">وارد الشهر</div><div class="val" id="totalIncome">0 ₪</div></div>
+        <div class="pill exp"><div class="lbl">مصروف الشهر</div><div class="val" id="totalExpense">0 ₪</div></div>
+      </div>
+    </div>
+
+    <!-- HOME VIEW -->
+    <div id="view-home" class="view active">
+      <div class="section-title"><h2>محافظك</h2><span class="link" onclick="switchTab('settings')">تعديل الأرصدة</span></div>
+      <div class="wallets-scroll" id="walletCards"></div>
+
+      <div class="section-title"><h2>آخر المعاملات</h2><span class="link" onclick="switchTab('tx')">عرض الكل</span></div>
+      <div class="tx-list" id="recentTx"></div>
+    </div>
+
+    <!-- TRANSACTIONS VIEW -->
+    <div id="view-tx" class="view">
+      <div class="section-title" style="margin-top:18px;"><h2>كل المعاملات</h2></div>
+      <div class="tx-list" id="allTx" style="padding-bottom:10px;"></div>
+    </div>
+
+    <!-- SETTINGS / SUMMARY VIEW -->
+    <div id="view-settings" class="view">
+      <div class="section-title" style="margin-top:18px;"><h2>الرصيد الافتتاحي لكل محفظة</h2></div>
+      <div class="card-block">
+        <div id="openBalRows"></div>
+      </div>
+
+      <div class="section-title"><h2>ملخص حسب المحفظة</h2></div>
+      <div class="card-block"><div id="walletSummaryRows"></div></div>
+
+      <div class="section-title"><h2>ملخص شخصي / شركة</h2></div>
+      <div class="card-block"><div id="accountSummaryRows"></div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottomnav" id="bottomnav" style="display:none;">
+    <button class="navbtn active" data-tab="home" onclick="switchTab('home')"><span class="ic">⌂</span>الرئيسية</button>
+    <button class="navbtn" data-tab="tx" onclick="switchTab('tx')"><span class="ic">≡</span>المعاملات</button>
+    <button class="navbtn" data-tab="settings" onclick="switchTab('settings')"><span class="ic">⚙</span>الملخص</button>
+  </div>
+  <button class="fab" id="fabBtn" style="display:none;" onclick="openAddSheet()">+</button>
+</div>
+
+<!-- ADD TRANSACTION SHEET -->
+<div class="overlay" id="overlay" onclick="if(event.target===this) closeAddSheet()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h2>إضافة معاملة</h2>
+
+    <div class="field">
+      <label>نوع المعاملة</label>
+      <div class="type-toggle">
+        <button type="button" id="btnInc" onclick="setTxType('income')">⬆ وارد</button>
+        <button type="button" id="btnExp" onclick="setTxType('expense')">⬇ مصروف</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>المبلغ (₪)</label>
+      <input type="number" id="inpAmount" inputmode="decimal" placeholder="0.00" min="0" step="0.01">
+    </div>
+
+    <div class="field">
+      <label>وسيلة الدفع</label>
+      <select id="inpWallet"></select>
+      <div class="hint">هذه الخيارات فقط - لا يمكن إضافة وسيلة أخرى.</div>
+    </div>
+
+    <div class="field">
+      <label>نوع الحساب</label>
+      <select id="inpAccount">
+        <option value="شخصي">شخصي</option>
+        <option value="شركة">شركة</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>التاريخ</label>
+      <input type="date" id="inpDate">
+    </div>
+
+    <div class="field">
+      <label>البيان</label>
+      <input type="text" id="inpDesc" placeholder="مثال: شراء بطاقة شحن جوال">
+    </div>
+
+    <div class="field">
+      <label>ملاحظات (اختياري)</label>
+      <input type="text" id="inpNote" placeholder="ملاحظة إضافية">
+    </div>
+
+    <button class="save-btn" onclick="saveTransaction()">حفظ المعاملة</button>
+    <button class="cancel-link" onclick="closeAddSheet()">إلغاء</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WALLETS = [
+  {name:"محفظة BP", color:"var(--w-bp)"},
+  {name:"محفظة جوال باي", color:"var(--w-jwl)"},
+  {name:"تطبيق بنك فلسطين", color:"var(--w-bop)"},
+  {name:"محفظة مال شات", color:"var(--w-mal)"},
+];
+const ACCOUNT_TYPES = ["شخصي","شركة"];
+
+let state = {
+  openingBalances: {},   // walletName -> number
+  transactions: []       // {id, date, wallet, account, desc, note, type, amount}
+};
+let currentTxType = "expense";
+
+const $ = (id) => document.getElementById(id);
+function fmt(n){
+  n = Number(n)||0;
+  return n.toLocaleString('ar-EG', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function showToast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+// ---------- Storage ----------
+async function loadState(){
+  try{
+    const ob = await window.storage.get('opening-balances', false);
+    if(ob && ob.value) state.openingBalances = JSON.parse(ob.value);
+  }catch(e){ /* not found yet - fine */ }
+  try{
+    const tx = await window.storage.get('transactions', false);
+    if(tx && tx.value) state.transactions = JSON.parse(tx.value);
+  }catch(e){ /* not found yet - fine */ }
+
+  WALLETS.forEach(w=>{
+    if(!(w.name in state.openingBalances)) state.openingBalances[w.name] = 0;
+  });
+}
+async function persistBalances(){
+  try{ await window.storage.set('opening-balances', JSON.stringify(state.openingBalances), false); }
+  catch(e){ console.error('save balances failed', e); showToast('تعذّر الحفظ، حاول مجدداً'); }
+}
+async function persistTransactions(){
+  try{ await window.storage.set('transactions', JSON.stringify(state.transactions), false); }
+  catch(e){ console.error('save tx failed', e); showToast('تعذّر الحفظ، حاول مجدداً'); }
+}
+
+// ---------- Computations ----------
+function walletStats(name){
+  let inc=0, exp=0;
+  state.transactions.forEach(t=>{
+    if(t.wallet!==name) return;
+    if(t.type==='income') inc += Number(t.amount);
+    else exp += Number(t.amount);
+  });
+  const open = Number(state.openingBalances[name]||0);
+  return {income:inc, expense:exp, closing: open+inc-exp, open};
+}
+function accountStats(acc){
+  let inc=0, exp=0;
+  state.transactions.forEach(t=>{
+    if(t.account!==acc) return;
+    if(t.type==='income') inc += Number(t.amount);
+    else exp += Number(t.amount);
+  });
+  return {income:inc, expense:exp, net: inc-exp};
+}
+function totalBalance(){
+  return WALLETS.reduce((s,w)=> s + walletStats(w.name).closing, 0);
+}
+function monthTotals(){
+  let inc=0, exp=0;
+  state.transactions.forEach(t=>{
+    if(t.type==='income') inc += Number(t.amount); else exp += Number(t.amount);
+  });
+  return {inc, exp};
+}
+
+// ---------- Rendering ----------
+function render(){
+  $('totalBalance').textContent = fmt(totalBalance());
+  const mt = monthTotals();
+  $('totalIncome').textContent = fmt(mt.inc) + ' ₪';
+  $('totalExpense').textContent = fmt(mt.exp) + ' ₪';
+  $('monthLabel').textContent = new Date().toLocaleDateString('ar-EG', {month:'long', year:'numeric'});
+
+  renderWalletCards();
+  renderTxList($('recentTx'), state.transactions.slice(-6).reverse(), true);
+  renderTxList($('allTx'), [...state.transactions].reverse(), false);
+  renderSettings();
+}
+
+function renderWalletCards(){
+  const wrap = $('walletCards');
+  wrap.innerHTML = '';
+  WALLETS.forEach(w=>{
+    const s = walletStats(w.name);
+    const neg = s.closing < 0;
+    const el = document.createElement('div');
+    el.className = 'wcard';
+    el.style.setProperty('--wcolor', w.color);
+    el.innerHTML = `
+      <div class="wname">${w.name}</div>
+      <div class="wbal ${neg?'neg':''}">${fmt(s.closing)} ₪</div>
+      <span class="wtag">وارد ${fmt(s.income)} · مصروف ${fmt(s.expense)}</span>
+    `;
+    wrap.appendChild(el);
+  });
+}
+
+function walletColor(name){
+  const w = WALLETS.find(w=>w.name===name);
+  return w ? w.color : '#999';
+}
+
+function renderTxList(container, list, compact){
+  container.innerHTML = '';
+  if(list.length===0){
+    container.innerHTML = `<div class="empty"><span class="big">🧾</span>ما في معاملات بعد.<br>اضغط + لإضافة أول معاملة.</div>`;
+    return;
+  }
+  list.forEach(t=>{
+    const item = document.createElement('div');
+    item.className = 'tx-item';
+    item.innerHTML = `
+      <div class="tx-dot" style="background:${walletColor(t.wallet)}"></div>
+      <div class="tx-mid">
+        <div class="tx-desc">${escapeHtml(t.desc || '(بدون بيان)')}</div>
+        <div class="tx-meta">
+          <span class="tag">${t.wallet}</span>
+          <span class="tag">${t.account}</span>
+          <span>${t.date}</span>
+        </div>
+      </div>
+      <div class="tx-amt ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</div>
+      ${compact ? '' : `<button class="tx-del" onclick="deleteTx('${t.id}')">✕</button>`}
+    `;
+    container.appendChild(item);
+  });
+}
+
+function renderSettings(){
+  // opening balance inputs
+  const ob = $('openBalRows');
+  ob.innerHTML = '';
+  WALLETS.forEach(w=>{
+    const row = document.createElement('div');
+    row.className = 'row-line';
+    row.innerHTML = `
+      <div class="rname"><span class="rdot" style="background:${w.color}"></span>${w.name}</div>
+      <input class="open-bal-input" type="number" step="0.01" value="${state.openingBalances[w.name]||0}"
+        onchange="updateOpening('${w.name}', this.value)">
+    `;
+    ob.appendChild(row);
+  });
+
+  // wallet summary
+  const ws = $('walletSummaryRows');
+  ws.innerHTML = '';
+  WALLETS.forEach(w=>{
+    const s = walletStats(w.name);
+    const row = document.createElement('div');
+    row.className = 'row-line';
+    row.innerHTML = `
+      <div class="rname"><span class="rdot" style="background:${w.color}"></span>${w.name}</div>
+      <div class="rvals">وارد ${fmt(s.income)} · مصروف ${fmt(s.expense)}<br><b>${fmt(s.closing)} ₪</b></div>
+    `;
+    ws.appendChild(row);
+  });
+
+  // account summary
+  const as = $('accountSummaryRows');
+  as.innerHTML = '';
+  ACCOUNT_TYPES.forEach(acc=>{
+    const s = accountStats(acc);
+    const row = document.createElement('div');
+    row.className = 'row-line';
+    row.innerHTML = `
+      <div class="rname">${acc}</div>
+      <div class="rvals">وارد ${fmt(s.income)} · مصروف ${fmt(s.expense)}<br><b>${fmt(s.net)} ₪</b></div>
+    `;
+    as.appendChild(row);
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ---------- Tabs ----------
+function switchTab(tab){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  $('view-'+tab).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  window.scrollTo(0,0);
+}
+
+// ---------- Add transaction sheet ----------
+function openAddSheet(){
+  $('inpDate').value = new Date().toISOString().slice(0,10);
+  $('inpAmount').value = '';
+  $('inpDesc').value = '';
+  $('inpNote').value = '';
+  setTxType('expense');
+  $('overlay').classList.add('show');
+}
+function closeAddSheet(){
+  $('overlay').classList.remove('show');
+}
+function setTxType(type){
+  currentTxType = type;
+  $('btnInc').classList.toggle('sel-inc', type==='income');
+  $('btnExp').classList.toggle('sel-exp', type==='expense');
+}
+async function saveTransaction(){
+  const amount = parseFloat($('inpAmount').value);
+  if(!amount || amount<=0){ showToast('أدخل مبلغاً صحيحاً'); return; }
+  const desc = $('inpDesc').value.trim();
+  if(!desc){ showToast('اكتب بيان المعاملة'); return; }
+  const t = {
+    id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    date: $('inpDate').value || new Date().toISOString().slice(0,10),
+    wallet: $('inpWallet').value,
+    account: $('inpAccount').value,
+    desc,
+    note: $('inpNote').value.trim(),
+    type: currentTxType,
+    amount
+  };
+  state.transactions.push(t);
+  await persistTransactions();
+  render();
+  closeAddSheet();
+  showToast('تم حفظ المعاملة');
+}
+async function deleteTx(id){
+  state.transactions = state.transactions.filter(t=>t.id!==id);
+  await persistTransactions();
+  render();
+  showToast('تم حذف المعاملة');
+}
+async function updateOpening(name, value){
+  state.openingBalances[name] = parseFloat(value)||0;
+  await persistBalances();
+  render();
+}
+
+// ---------- Init ----------
+function populateWalletSelect(){
+  const sel = $('inpWallet');
+  sel.innerHTML = WALLETS.map(w=>`<option value="${w.name}">${w.name}</option>`).join('');
+}
+
+(async function init(){
+  populateWalletSelect();
+  await loadState();
+  render();
+  $('loading').style.display = 'none';
+  $('mainWrap').style.display = 'block';
+  $('bottomnav').style.display = 'flex';
+  $('fabBtn').style.display = 'flex';
+})();
+</script>
+</body>
+</html>
